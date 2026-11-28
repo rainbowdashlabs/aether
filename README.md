@@ -40,8 +40,9 @@ Maven:
 ```
 
 The modules are `common`, `common-web`, `discord-oauth`, `kofi`, `mailing`, `serialization` and `supporter`.
-`dev.chojo.aether:aether` brings all of them. Snapshots are on EldoNexus:
-`https://eldonexus.de/repository/maven-snapshots/`.
+`dev.chojo.aether:aether` brings all of them. Releases are also on EldoNexus
+(`https://eldonexus.de/repository/maven-releases/`), snapshots only there
+(`https://eldonexus.de/repository/maven-snapshots/`).
 
 ## Contributing and releases
 
