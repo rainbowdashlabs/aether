@@ -24,7 +24,7 @@ interface and keep the data in your own database.
 | JDA | 6. Aether brings JDA 6.7.0. |
 | jda-commands | 5. Aether brings jda-commands 5.1.1. |
 | Jackson | 3 (`tools.jackson`). The modules that read or write JSON bring it. |
-| Javalin | 7, only for `common-web` and `discord-oauth`. |
+| Javalin | 7, only for `common-web`, `discord-oauth` and `api-spec`. |
 
 ## Modules
 
@@ -40,9 +40,10 @@ Pick the modules you need. Each one brings the modules it builds on.
 | `serialization` | `dev.chojo.aether.serialization` | Jackson serializers that turn guilds, roles, channels and members into JSON. See [Serialization](./serialization.md). |
 | `common-web` | `dev.chojo.aether.commonweb` | Error types and helpers for Javalin. See [Common web](./common-web.md). |
 | `aether` | | Every module above in one artifact. |
+| `api-spec` | | Writes the OpenAPI description of a Javalin API for frontend types; a test dependency, not part of `aether`. See [API description](./api-spec.md). |
 
-`kofi` builds on `supporter` and `mailing`. `discord-oauth` builds on `common-web`. Every other module builds on
-`common`.
+`kofi` builds on `supporter` and `mailing`. `discord-oauth` builds on `common-web`. `api-spec` stands alone. Every
+other module builds on `common`.
 
 ## Add the dependency
 
@@ -126,4 +127,5 @@ You can use each module on its own as well.
 - [Discord OAuth](./discord-oauth.md)
 - [Serialization](./serialization.md)
 - [Common web](./common-web.md)
+- [API description](./api-spec.md)
 - [Javadoc](pathname:///aether/javadoc/): every class and method.

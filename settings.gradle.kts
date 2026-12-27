@@ -11,6 +11,7 @@ plugins {
 
 rootProject.name = "aether"
 
+include("api-spec")
 include("common")
 include("common-web")
 include("discord-oauth")
