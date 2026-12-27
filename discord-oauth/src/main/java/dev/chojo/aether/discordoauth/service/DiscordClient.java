@@ -45,13 +45,18 @@ import java.util.stream.Collectors;
  * Client for interacting with the Discord API.
  */
 public class DiscordClient {
-    private static final String DISCORD_BASE = "discord.com";
-    private static final String DISCORD_API = "https://" + DISCORD_BASE + "/api";
+    /**
+     * The address of Discord.
+     */
+    public static final URI DISCORD = URI.create("https://discord.com/");
+
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper mapper = JsonMapper.builder()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
             .build();
     private final DiscordOAuth configuration;
+    private final URI site;
+    private final String api;
 
     private final Cache<String, DiscordUser> userCache;
     private final Cache<String, List<DiscordGuild>> userGuildsCache;
@@ -63,7 +68,20 @@ public class DiscordClient {
      * @param configuration The Discord OAuth configuration
      */
     public DiscordClient(DiscordOAuth configuration) {
+        this(configuration, DISCORD);
+    }
+
+    /**
+     * Creates a new Discord client for another address of Discord, such as a stand-in in tests.
+     *
+     * @param configuration The Discord OAuth configuration
+     * @param site          The address of Discord. The API is expected below {@code api/}, the consent page at
+     *                      {@code oauth2/authorize}; a missing slash at the end of the address is added.
+     */
+    public DiscordClient(DiscordOAuth configuration, URI site) {
         this.configuration = configuration;
+        this.site = site.getPath().endsWith("/") ? site : URI.create(site + "/");
+        this.api = this.site.resolve("api").toString();
         userCache = createCache();
         userGuildsCache = createCache();
         userConnectionsCache = createCache();
@@ -80,20 +98,24 @@ public class DiscordClient {
     }
 
     /**
-     * Builds the authorization URL for the user to login.
+     * Builds the authorization URL for the user to log in.
      *
      * @param state The state to include in the URL for CSRF protection and context
      * @return The authorization URL
      */
-    AuthorizeUrl buildAuthorizeUrl(String state) {
+    public AuthorizeUrl buildAuthorizeUrl(String state) {
         return buildAuthorizeUrl(state, cfg().scopes());
     }
 
-    AuthorizeUrl buildAuthorizeUrl(String state, Set<OAuthScope> scopes) {
-        URIBuilder uriBuilder = new URIBuilder()
-                .setScheme("https")
-                .setHost(DISCORD_BASE)
-                .setPathSegments("oauth2", "authorize")
+    /**
+     * Builds the authorization URL for the user to log in, with other scopes than the configured ones.
+     *
+     * @param state  The state to include in the URL for CSRF protection and context
+     * @param scopes The scopes to request
+     * @return The authorization URL
+     */
+    public AuthorizeUrl buildAuthorizeUrl(String state, Set<OAuthScope> scopes) {
+        URIBuilder uriBuilder = new URIBuilder(site.resolve("oauth2/authorize"))
                 .addParameter("client_id", cfg().clientId())
                 .addParameter("redirect_uri", cfg().redirectUri())
                 .addParameter("response_type", "code")
@@ -116,7 +138,7 @@ public class DiscordClient {
      * @throws IOException          If the exchange fails
      * @throws InterruptedException If the request is interrupted
      */
-    TokenResponse exchangeCode(String code) throws IOException, InterruptedException {
+    public TokenResponse exchangeCode(String code) throws IOException, InterruptedException {
         String form =
                 "grant_type=authorization_code&code=%s&redirect_uri=%s".formatted(enc(code), enc(cfg().redirectUri()));
         return exchange(form);
@@ -130,14 +152,14 @@ public class DiscordClient {
      * @throws IOException          If the refresh fails
      * @throws InterruptedException If the request is interrupted
      */
-    TokenResponse refreshToken(String refreshToken) throws IOException, InterruptedException {
+    public TokenResponse refreshToken(String refreshToken) throws IOException, InterruptedException {
         String form = "grant_type=refresh_token&refresh_token=%s".formatted(enc(refreshToken));
         return exchange(form);
     }
 
     private TokenResponse exchange(String form) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DISCORD_API + "/oauth2/token"))
+                .uri(URI.create(api + "/oauth2/token"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .header("Authorization", basicAuth(cfg().clientId(), cfg().clientSecret()))
                 .POST(HttpRequest.BodyPublishers.ofString(form))
@@ -168,7 +190,7 @@ public class DiscordClient {
 
     private DiscordUser fetchUser(IOAuthToken accessToken) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DISCORD_API + "/users/@me"))
+                .uri(URI.create(api + "/users/@me"))
                 .header("Authorization", "Bearer " + accessToken.accessToken())
                 .GET()
                 .build();
@@ -232,7 +254,7 @@ public class DiscordClient {
             return Optional.empty();
         }
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DISCORD_API + "/guilds/" + guildId + "/members/" + token.userId()))
+                .uri(URI.create(api + "/guilds/" + guildId + "/members/" + token.userId()))
                 .header("Authorization", "Bot " + botToken)
                 .header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(data.withToken(token))))
@@ -263,7 +285,7 @@ public class DiscordClient {
             return null;
         }
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DISCORD_API + "/users/@me/guilds/" + guildId + "/member"))
+                .uri(URI.create(api + "/users/@me/guilds/" + guildId + "/member"))
                 .header("Authorization", "Bearer " + token.accessToken())
                 .GET()
                 .build();
@@ -276,7 +298,7 @@ public class DiscordClient {
 
     private List<Connection> fetchConnections(IOAuthToken token) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DISCORD_API + "/users/@me/connections"))
+                .uri(URI.create(api + "/users/@me/connections"))
                 .header("Authorization", "Bearer " + token.accessToken())
                 .GET()
                 .build();
@@ -290,7 +312,7 @@ public class DiscordClient {
 
     private List<DiscordGuild> fetchGuilds(IOAuthToken token) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DISCORD_API + "/users/@me/guilds"))
+                .uri(URI.create(api + "/users/@me/guilds"))
                 .header("Authorization", "Bearer " + token.accessToken())
                 .GET()
                 .build();
@@ -313,7 +335,7 @@ public class DiscordClient {
         userConnectionsCache.invalidate(token.accessToken());
         String form = "token=" + enc(token.accessToken());
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DISCORD_API + "/oauth2/token/revoke"))
+                .uri(URI.create(api + "/oauth2/token/revoke"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .header("Authorization", basicAuth(cfg().clientId(), cfg().clientSecret()))
                 .POST(HttpRequest.BodyPublishers.ofString(form))
