@@ -9,6 +9,7 @@ jdacommands = "5.1.1"
 jackson = "3.2.4"
 jackson-annotations = "2.22"
 javalin = "7.2.3"
+javalin-openapi = "7.3.0"
 guava = "33.7.2-jre"
 httpclient = "5.6.5"
 angus = "2.0.5"
@@ -25,6 +26,7 @@ jackson-core = { module = "tools.jackson.core:jackson-core", version.ref = "jack
 jackson-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
 jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations", version.ref = "jackson-annotations" }
 javalin = { module = "io.javalin:javalin", version.ref = "javalin" }
+javalin-openapi-specification = { module = "io.javalin.community.openapi:openapi-specification", version.ref = "javalin-openapi" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 httpclient = { module = "org.apache.httpcomponents.client5:httpclient5", version.ref = "httpclient" }
 angus-mail = { module = "org.eclipse.angus:angus-mail", version.ref = "angus" }

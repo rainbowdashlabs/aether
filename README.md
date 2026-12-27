@@ -40,7 +40,8 @@ Maven:
 ```
 
 The modules are `common`, `common-web`, `discord-oauth`, `kofi`, `mailing`, `serialization` and `supporter`.
-`dev.chojo.aether:aether` brings all of them. Releases are also on EldoNexus
+`dev.chojo.aether:aether` brings all of them. `api-spec` writes the OpenAPI description of a Javalin API for
+frontend types; it is a test dependency and not part of `aether`. Releases are also on EldoNexus
 (`https://eldonexus.de/repository/maven-releases/`), snapshots only there
 (`https://eldonexus.de/repository/maven-snapshots/`).
 
