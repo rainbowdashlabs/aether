@@ -36,6 +36,15 @@ discordOAuth:
 The class keeps its values in private fields. Read it with a mapper that can see private fields, for example
 [Ocular](/ocular).
 
+To set it up in code instead, for example with fixed scopes, use the constructor:
+
+```java
+DiscordOAuth config = new DiscordOAuth(
+        clientId, clientSecret, redirectUri, Set.of(OAuthScope.IDENTIFY, OAuthScope.GUILDS));
+```
+
+The cache retention and the prompt keep their defaults then.
+
 ## Your service
 
 Extend `ADiscordOAuthService`. You implement two methods:
@@ -93,7 +102,41 @@ app.get("/auth/callback", loginService::handleDiscordCallback);
    loads the user and calls `storeToken`.
 4. The user is redirected to your web app at the requested path with `?token=<your session token>`.
 
-Any error in the callback answers with status 400 and an `ErrorResponseWrapper` (see [Common web](./common-web.md)).
+By default, any error in the callback returns status 400 and an `ErrorResponseWrapper` (see
+[Common web](./common-web.md)); the next section shows how to change this.
+
+### Handing the session over another way
+
+The token in the query string ends up in the browser history. Override `completeLogin` to hand the session over
+another way, for example as an HttpOnly cookie, and `failLogin` to send the user back to the frontend instead of
+returning JSON. `frontendUrl(path)` builds the address of a frontend path:
+
+```java
+@Override
+protected void completeLogin(Context ctx, String sessionToken, String nextPath) {
+    ctx.cookie(new Cookie("session", sessionToken, "/", 30 * 24 * 3600, true, true, null, SameSite.LAX));
+    ctx.redirect(frontendUrl(nextPath));
+}
+
+@Override
+protected void failLogin(Context ctx, String error, String message) {
+    ctx.redirect(frontendUrl("/?login=failed"));
+}
+```
+
+`nextPath` always starts with a single slash: a `state` that does not, or starts with `//` or `/\`, is replaced by
+`/`. Always build the redirect with `frontendUrl(nextPath)`, never with `nextPath` alone, so the login cannot send users
+to another site. An exception thrown in `completeLogin` is passed to `failLogin`.
+
+### Your own flow
+
+`DiscordClient` offers the steps of the flow on their own, for routes of your own: `buildAuthorizeUrl(state)`,
+`exchangeCode(code)` and `refreshToken(refreshToken)`. Pass the client to the `ADiscordOAuthService(DiscordClient,
+String)` constructor to share it.
+
+`new DiscordClient(config, URI.create("http://127.0.0.1:8081/"))` connects to another address than
+`https://discord.com/`, such as a stand-in in tests. The API is expected below `api/`, the consent page at
+`oauth2/authorize`.
 
 ## Calling Discord
 

@@ -23,6 +23,27 @@ public class DiscordOAuth {
     private Prompt prompt = Prompt.NONE;
 
     /**
+     * Creates the configuration with its defaults, for a mapper that fills the fields from a file.
+     */
+    public DiscordOAuth() {}
+
+    /**
+     * Creates the configuration in code, for an app that keeps the settings of its Discord application elsewhere and
+     * requests fixed scopes. The cache retention and the prompt keep their defaults.
+     *
+     * @param clientId     The Discord client ID
+     * @param clientSecret The Discord client secret
+     * @param redirectUri  The redirect URI registered in the Discord developer portal
+     * @param scopes       The OAuth scopes to request
+     */
+    public DiscordOAuth(String clientId, String clientSecret, String redirectUri, Set<OAuthScope> scopes) {
+        this.clientId = clientId;
+        this.clientSecret = clientSecret;
+        this.redirectUri = redirectUri;
+        this.scopes = Set.copyOf(scopes);
+    }
+
+    /**
      * @return The Discord client ID
      */
     public String clientId() {
